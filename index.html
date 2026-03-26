@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Films</title>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{
+    font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:#f9f9f7;color:#1a1a1a;line-height:1.5;
+  }
+
+  /* Nav */
+  .nav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(249,249,247,0.85);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(0,0,0,0.06);
+    padding:0 24px;
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    height:52px;
+  }
+  .nav-btn{
+    font-family:inherit;font-size:13px;font-weight:500;letter-spacing:0.01em;
+    padding:7px 20px;border-radius:100px;border:none;cursor:pointer;
+    background:transparent;color:#1a1a1a;opacity:0.45;
+    transition:all 0.25s ease;
+  }
+  .nav-btn:hover{opacity:0.7}
+  .nav-btn.active{
+    background:#1a1a1a;color:#f9f9f7;opacity:1;
+    box-shadow:0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  /* Hero */
+  .hero{
+    text-align:center;padding:80px 24px 48px;
+    max-width:600px;margin:0 auto;
+  }
+  .hero h1{font-size:48px;font-weight:700;letter-spacing:-0.03em;margin-bottom:24px}
+  .stats{display:flex;justify-content:center;gap:48px}
+  .stat-num{font-size:36px;font-weight:600;letter-spacing:-0.02em;display:block}
+  .stat-label{font-size:13px;opacity:0.45;letter-spacing:0.03em;text-transform:uppercase;font-weight:500}
+
+  /* Search */
+  .search-wrap{
+    max-width:480px;margin:0 auto 48px;padding:0 24px;
+  }
+  .search-input{
+    width:100%;padding:14px 20px;
+    font-family:inherit;font-size:15px;
+    border:none;border-radius:16px;
+    background:#fff;color:#1a1a1a;
+    box-shadow:0 1px 3px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03);
+    outline:none;transition:box-shadow 0.25s ease;
+  }
+  .search-input::placeholder{color:#1a1a1a;opacity:0.3}
+  .search-input:focus{box-shadow:0 1px 3px rgba(0,0,0,0.06),0 8px 24px rgba(0,0,0,0.06)}
+
+  /* Sections */
+  .section{max-width:1200px;margin:0 auto;padding:0 24px 80px}
+  .section.hidden{display:none}
+  .year-group{margin-bottom:56px}
+  .year-header{
+    font-size:14px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;
+    opacity:0.3;margin-bottom:20px;padding-left:4px;
+  }
+
+  /* Watched Grid */
+  .watched-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:16px;
+  }
+  .card{
+    background:#fff;border-radius:16px;padding:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.03),0 4px 12px rgba(0,0,0,0.02);
+    transition:transform 0.2s ease,box-shadow 0.2s ease;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 2px 6px rgba(0,0,0,0.05),0 8px 24px rgba(0,0,0,0.05);
+  }
+  .card-title{font-size:15px;font-weight:600;letter-spacing:-0.01em;line-height:1.35}
+  .card-year{font-size:12px;opacity:0.35;font-weight:500}
+  .card-rating{display:flex;gap:4px;margin-top:auto;padding-top:4px}
+  .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:#1a1a1a;opacity:0.18;
+  }
+  .dot.filled{opacity:0.7}
+
+  /* Watchlist */
+  .watchlist-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+    gap:2px;
+  }
+  .wl-item{
+    padding:12px 16px;border-radius:10px;
+    font-size:14px;font-weight:450;
+    transition:background 0.15s ease;
+  }
+  .wl-item:hover{background:rgba(0,0,0,0.03)}
+
+  /* Empty state */
+  .empty{
+    text-align:center;padding:80px 24px;
+    font-size:15px;opacity:0.3;font-weight:500;
+  }
+
+  /* Responsive */
+  @media(max-width:640px){
+    .hero h1{font-size:36px}
+    .stat-num{font-size:28px}
+    .stats{gap:32px}
+    .watched-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+    .card{padding:16px;border-radius:14px}
+    .watchlist-grid{grid-template-columns:1fr}
+    .section{padding:0 16px 64px}
+    .search-wrap{padding:0 16px;margin-bottom:36px}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="nav-btn active" data-tab="watched">Watched</button>
+  <button class="nav-btn" data-tab="watchlist">Watchlist</button>
+</nav>
+
+<div class="hero">
+  <h1>🎬 Films</h1>
+  <div class="stats">
+    <div class="stat"><span class="stat-num" id="watched-count">0</span><span class="stat-label">Watched</span></div>
+    <div class="stat"><span class="stat-num" id="watchlist-count">0</span><span class="stat-label">Watchlist</span></div>
+  </div>
+</div>
+
+<div class="search-wrap">
+  <input type="text" class="search-input" placeholder="Search films..." id="search">
+</div>
+
+<div class="section" id="watched-section"></div>
+<div class="section hidden" id="watchlist-section"></div>
+
+<script>
+const WATCHED = [
+  ["Whiplash",2020,10],
+  ["Silver linings playbook",2020,8],
+  ["Sour Grapes",2020,6],
+  ["Enredados",2020,10],
+  ["Tahilina Sky",2020,4],
+  ["The Killing of a sacred deer",2020,8],
+  ["The National, mistaken for strangers",2020,6],
+  ["Us",2020,10],
+  ["Isle of dogs",2020,10],
+  ["Get Out",2020,10],
+  ["Lost in translation",2020,8],
+  ["The Intern",2020,8],
+  ["The Gentleman",2020,4],
+  ["Jersey Boys",2020,4],
+  ["Top Gun",2020,8],
+  ["Back to the future",2020,6],
+  ["A quiet place",2020,6],
+  ["Rogue One",2020,10],
+  ["Rush",2020,6],
+  ["What if",2020,6],
+  ["Mollys game",2020,6],
+  ["I'm Thinking of Ending Things",2020,2],
+  ["The florida project",2020,6],
+  ["The devil all the time",2020,4],
+  ["LOTR",2020,null],
+  ["Lalaland",2020,10],
+  ["Moonrise Kingdom",2020,8],
+  ["Enola Holmes",2020,2],
+  ["Hush",2020,4],
+  ["The Lighthouse (A24)",2020,4],
+  ["Rebecca",2020,2],
+  ["On the Rocks",2020,6],
+  ["Love actually",2020,10],
+  ["Interstellar",2020,10],
+  ["The grand Budapest hotel",2020,10],
+  ["Soul",2020,8],
+  ["Jojo rabbit",2020,10],
+  ["Pan's Labyrinth",2020,6],
+  ["Harry Potter 1, 2, 3",2020,null],
+  ["Tenet",2020,4],
+  ["Shutter island",2020,4],
+  ["Uncut gems (A24)",2020,8],
+  ["You've got mail",2020,10],
+  ["The big sick",2020,6],
+  ["To all the boys I've loved before",2020,10],
+  ["Descuida, yo te cuido",2020,4],
+  ["Emma",2020,6],
+  ["Relatos salvajes",2020,8],
+  ["Nightcrawler",2020,8],
+  ["El viaje de chihiro",2020,8],
+  ["Corre",2020,6],
+  ["Fargo",2020,8],
+  ["Prom",2020,null],
+  ["Borat",2020,6],
+  ["Sound of metal",2020,6],
+  ["Promising young woman",2020,8],
+  ["Yes day!",2020,6],
+  ["Things heard and seen",2020,6],
+  ["La mujer en la ventana",2020,2],
+  ["The bee gees (hbo)",2020,6],
+  ["Cruella",2020,8],
+  ["Midsommar",2020,10],
+  ["Luca",2020,4],
+  ["Inside man",2020,6],
+  ["Spacejam",2020,6],
+  ["Holidate",2020,2],
+  ["Anchorman",2020,4],
+  ["Kill Bill 1 y 2",2020,8],
+  ["The farewell (A24)",2020,8],
+  ["The godfather",2020,8],
+  ["Capitan America",2020,4],
+  ["Capitana Marvel",2020,6],
+  ["Iron Man 1 y 2",2020,6],
+  ["Hulk",2020,2],
+  ["Thor",2020,6],
+  ["Avengers",2020,6],
+  ["Thor",2020,6],
+  ["Iron Man 3",2020,4],
+  ["Guardianes de la galaxia 1 y 2",2020,8],
+  ["Avengers age of ultron",2020,6],
+  ["Ant Man",2020,6],
+  ["Civil War",2020,6],
+  ["Black widow",2020,4],
+  ["Black panther",2020,8],
+  ["Dr Strange",2020,6],
+  ["Spiderman homecoming",2020,6],
+  ["Thor ragnarok",2020,2],
+  ["Ant man and wasp",2020,4],
+  ["Avengers Infinity War",2020,8],
+  ["No time to die",2020,6],
+  ["Avengers End Game",2020,10],
+  ["Spiderman far from home",2020,6],
+  ["The shinning",2020,8],
+  ["Halloween",2020,8],
+  ["Dune",2020,8],
+  ["13 going on 30",2020,6],
+  ["Folklore",2020,8],
+  ["Eternals",2020,6],
+  ["The french dispatch",2020,10],
+  ["House of Gucci",2020,8],
+  ["Spiderman",2020,8],
+  ["Shang chi",2020,2],
+  ["Licorice pizza",2021,8],
+  ["The green knight",2021,4],
+  ["Dont look up",2021,6],
+  ["Encanto",2021,6],
+  ["Another round",2021,8],
+  ["Spencer",2021,10],
+  ["Nightmare alley",2021,6],
+  ["The power of the dog",2021,6],
+  ["Batman",2021,6],
+  ["Period. End of sentence",2021,8],
+  ["The lost daughter",2021,8],
+  ["Worst person in the world",2021,10],
+  ["Death on the Nile",2021,4],
+  ["Let them all talk",2021,6],
+  ["Top gun maverick",2021,8],
+  ["Coda",2021,6],
+  ["Everything everything all at once",2021,10],
+  ["Minari",2021,6],
+  ["Last night in soho",2021,4],
+  ["Elvis",2021,6],
+  ["C'mon c'mon",2021,8],
+  ["Nope",2021,6],
+  ["Jiro dreams of sushi",2021,8],
+  ["The eyes of tammy faye",2021,6],
+  ["Don't worry darling",2021,4],
+  ["Fantastic Mr Fox",2021,8],
+  ["Stutz",2021,8],
+  ["Amsterdam",2021,4],
+  ["Pinoccio",2021,8],
+  ["Glass onion",2022,6],
+  ["Klaus",2022,6],
+  ["A ghost story",2022,6],
+  ["Bardo",2022,4],
+  ["Bullet train",2022,4],
+  ["Babylon",2022,6],
+  ["The meyerowitz",2022,4],
+  ["Do Revenge",2022,6],
+  ["Wakanda forever",2022,4],
+  ["Your place or mine",2022,6],
+  ["The whale",2022,8],
+  ["My octopus teacher",2022,6],
+  ["Inherent vice",2022,6],
+  ["Triangle of sadness",2022,6],
+  ["The royal tenembaums",2022,8],
+  ["Super Mario Bros",2022,8],
+  ["The fabelmans",2022,8],
+  ["Pasaje al paraíso",2022,6],
+  ["Crazy rich asians",2022,6],
+  ["Asteroid City",2022,6],
+  ["Oppenheimer",2022,10],
+  ["Barbie",2022,8],
+  ["No sudden move",2022,6],
+  ["The boy, the mole, the fox and the horse",2022,6],
+  ["Marcel the shell with shoes on",2022,6],
+  ["John Wick",2022,6],
+  ["Stop making sense (Talking Heads)",2022,6],
+  ["Red White and royal blue",2022,6],
+  ["Saltburn",2023,8],
+  ["La sociedad de la nieve",2023,6],
+  ["King Richard",2023,6],
+  ["Priscilla",2023,6],
+  ["Sitting in bars with cake",2023,4],
+  ["Under the tuscan sun",2023,2],
+  ["Wine country",2023,2],
+  ["Poor things",2023,6],
+  ["Anatomy of a fall",2023,8],
+  ["Ferrari",2023,6],
+  ["La idea de ti",2023,6],
+  ["Challengers",2023,10],
+  ["Anyone but you",2023,4],
+  ["Barbarian",2023,6],
+  ["The X movie (a24)",2023,6],
+  ["Intensamente 2",2023,10],
+  ["The zone of interest",2023,6],
+  ["All of us strangers",2023,null],
+  ["Deadpool and wolverine",2023,6],
+  ["Pride and prejudice",2023,6],
+  ["A rainy day in New York",2023,4],
+  ["Lates Night with the Devil",2023,4],
+  ["Beetlejuice beetlejuice",2023,10],
+  ["Decision to leave",2023,8],
+  ["Talented Mr Ripley",2023,8],
+  ["Father of the bride",2023,8],
+  ["Hitman",2023,6],
+  ["Pearl (A24)",2023,6],
+  ["The departed",2023,4],
+  ["Robot dreams",2023,8],
+  ["The holdovers",2023,6],
+  ["It ends with us",2023,4],
+  ["Code red",2023,4],
+  ["Dune 2",2023,6],
+  ["Roadrunner: a film about Anthony Burdain",2024,6],
+  ["Blink twice",2024,6],
+  ["Valley uprising",2024,6],
+  ["Long legs",2024,8],
+  ["Sleepless in seattle",2024,6],
+  ["Anora",2024,10],
+  ["Conclave",2024,4],
+  ["Saturday night",2024,4],
+  ["Argentina 1985",2024,8],
+  ["Kedi",2024,6],
+  ["Mountainhead",2024,2],
+  ["Before sunrise",2024,8],
+  ["Sinners",2024,6],
+  ["F1",2024,8],
+  ["A",2024,8],
+  ["I, Tonya",2024,6],
+  ["The substance",2024,4],
+  ["Wicked",2024,6],
+  ["Materialists",2024,8],
+  ["Weapons",2024,10],
+  ["Parthenope",2024,4],
+  ["Oldboy",2024,8],
+  ["Arrival",2024,10],
+  ["Heretic (A24)",2024,6],
+  ["The silence of the lambs",2024,8],
+  ["Practical magic",2024,4],
+  ["Talk to me",2024,4],
+  ["The menu",2024,6],
+  ["May December",2024,4],
+  ["One Battle After Another",2024,8],
+  ["Heathers",2024,6],
+  ["Nosferatu",2024,2],
+  ["Frankenstein",2024,8],
+  ["After the hunt",2024,6],
+  ["Wake up dead man",2024,6],
+  ["Emily the criminal",2024,4],
+  ["The master (Paul Thomas Anderson)",2024,4],
+  ["Eternity",2025,6],
+  ["The prestige",2025,6],
+  ["Marty supreme",2025,8],
+  ["Marie Antoniette",2025,4],
+  ["The Roses",2025,4],
+  ["Bugonia",2025,8],
+  ["Past lives",2025,8],
+  ["Wuthering heights",2025,6],
+  ["Zootopia 2",2025,6],
+  ["Hoppers",2025,8],
+  ["Sorry, baby",2025,6]
+];
+
+const WATCHLIST = [
+  "Fantastic four","Fountain of Youth","Scott pilgrim vs the world","The creator",
+  "The motorcycle diaries","Upgrade","Uprising","Wrath of man",
+  "7 reasons to run away (from society)","American fiction",
+  "Barb and star go to vista del mar","Bottoms","Catch Me If You Can",
+  "Death becomes her","Death of a Unicorn","Dolemite is my name",
+  "El ciudadano ilustre","Fear and loathing in las vegas","Frances ha",
+  "Friendship","Ghost world","Good Luck to You Leo Grande","Kajillionaire",
+  "My old ass","Monty Python's Life of Brian","Obvious Child",
+  "One flew over the cuckoos nest","Premiere annee","Red Rocket",
+  "Risky business","Sword of trust","Syk pike (sick of myself)","Thelma",
+  "The first wives club","The kings of summer","The Phoenician Scheme",
+  "The unbearable weight of massive talent","Thoroughbreds","Twinless",
+  "While were young","Yes god yes","Y2K","Zola","Caught stealing",
+  "El club de crimen de los jueves","Museo","Sleepers","The handmaiden",
+  "The killer","The man and the gun","The Rivals of Amziah King","The vanishing",
+  "To die for","What remains","5 bloods","after yang","A ghost story",
+  "A woman under the influence","Aftersun","Annette","Babygirl","Ben is back",
+  "Being the ricardos","Belfast","Bergman Island","Bones and all","Boy erased",
+  "Broken flowers","Close","Cruel intentions","Dazed and confused",
+  "Dead poet society","Drive my car","Eddington","Eight grade","Familia",
+  "Fences","Flee","Girl interrupted","Here","Her smell","His three daughters",
+  "Honey boy","Hot summer nights","Judas and the black messiah",
+  "Killers of the flower moon","Kinds of kindness","La Chimera","La cocina",
+  "La mujer que sabia leer","Lady mcbeth","Last flag flying","Living",
+  "Love (gaspar noe)","Madres paralelas","Mass","Malcolm and Marie","Mank",
+  "Michael Clayton","Mid90s","Moonlight","Nomadland","Oslo 31 August",
+  "Perfect days","Punch drunk love","Queer","Reality","Regretting you",
+  "Sing sing","Sometimes always never","Spotlight","Talentos ocultos",
+  "The art of self defense","The boy and the heron","The banshees of inisherin",
+  "The brutalist","The darkest hour","The father","The green mile",
+  "The human voice","The humans","The iron claw","The last duel",
+  "The killing of two lovers","The room next door","The souvenir I and II",
+  "The squid and the whale","The tragedy of macbeth",
+  "The Trial of the Chicago 7","To leslie","Vortex","What they had",
+  "When you finish saving the world","Wildlife","Worth",
+  "You were never really here","A different man","Companion","Coraline",
+  "Eden","Eileen","First Reformed","Honey Don't!","Men","Primal fear",
+  "Prisioners","Ready or Not","The report","The wonder",
+  "We need to talk about Kevin","A complete unknown","Bird","Cassandro",
+  "I'm Still Here","Jackie","Judy","Maria","Springsteen","Tar",
+  "The last of the sea women","The post","Till","September 5","Swiped",
+  "Widow Clicquot","babadook","Beau is afraid","Bodies bodies bodies",
+  "Bring her back","Cuando acecha la maldad","Cuckoo","Crimes of the Future",
+  "Doctor Sueño","Evil dead rise","Fresh","Hatching","Host","Infinity pool",
+  "It comes at night","Maxxxine","Malignant","Titane",
+  "The autopsy of jane doe","The conjuring 4","The dead dont die",
+  "The devils bath","The eternal daughter","The House that Jack built",
+  "The lodge","The night house","The northman","Together","Smile","Smile 2",
+  "Unsane","Whats inside","Beatles 64","Once","Teen spirit","Walk the line",
+  "West side story","40 year old virgin","Amante fiel","Atonement",
+  "Beginners","Book club","Fingernails","If beale street could talk",
+  "Laggies","Les emotifs anonymes","Los amores imaginarios","Lonely planet",
+  "Love Simon","Mr. Malcolm's List","Oh Hi!","Palm springs",
+  "She came to me","Strange way of life","The dish and the spoon","The hours",
+  "The Lovers","The Spectacular Now","Vivir Deprisa Amar Despacio",
+  "Your Monster","Waitress","We live in time","While you were sleeping",
+  "Contact","20 feet from stardom","7 days out Chanel","A hell of a story",
+  "Bob Ross: Happy Accidents Betrayal & Greed","Dior & I","High and low",
+  "In search of greatness","Jeremiah Tower: The Last Magnificent",
+  "Los hijos de Sam","Manolo shows for lizards","Not so pretty",
+  "Rolling Thunder Revue: A Bob Dylan Story","Steve (martin)",
+  "the eyes have to travel","The good life","The September issue",
+  "The river and the wall","Wasted! The Story of Food Waste","Woodstock 99",
+  "Yves saint laurent","Dallas buyers club","Call me by your name","Birdman",
+  "Requiem","No country for old men","2001: space odyssey","Vice",
+  "Schindler's list","Cinema paradiso","The usual suspects","The others",
+  "Demolition","Amarga Navidad","Mystic River","Hamnet","The Secret Agent",
+  "Sentimental Value","Stepmom","It Was Just An Accident","Remember Me",
+  "Magnolia","Jay Kelly","A Big Bold Beautiful Journey","Anniversary",
+  "Story of Sound","La Vida de Chuck","Blue Moon","Steve","Good Time",
+  "How to Make a Killing","Burn After Reading","The Mastermind",
+  "No Other Choice","Shell","Die My Love","Cellar Door","American Sweatshop",
+  "Americana","Hokum","The Plague","Coherence","The Vanished",
+  "The Illusionist","The Invite","If I Had Legs I'd Kick You","Theater Camp",
+  "After Hours","Splitsville","Homo Argentum","The Dink","Any Given Sunday",
+  "Nobody 2","High Fidelity","Song Sung Blue","The Drama","Mother Mary",
+  "Animal Farm","ORWELL: 2+2=5","The Lost Bus",
+  "The Strange Thing About the Johnsons"
+];
+
+// --- Render ---
+const watchedCount = WATCHED.length;
+const watchlistCount = WATCHLIST.length;
+document.getElementById('watched-count').textContent = watchedCount;
+document.getElementById('watchlist-count').textContent = watchlistCount;
+
+function ratingToDots(r10) {
+  if (r10 == null) return 0;
+  return Math.round(r10 / 2);
+}
+
+function dotsHTML(count) {
+  let h = '';
+  for (let i = 1; i <= 5; i++) {
+    h += `<span class="dot${i <= count ? ' filled' : ''}"></span>`;
+  }
+  return h;
+}
+
+function renderWatched(filter) {
+  const section = document.getElementById('watched-section');
+  const q = (filter || '').toLowerCase();
+
+  // Group by year desc
+  const byYear = {};
+  WATCHED.forEach(([title, year, rating]) => {
+    if (q && !title.toLowerCase().includes(q)) return;
+    if (!byYear[year]) byYear[year] = [];
+    byYear[year].push({ title, year, rating });
+  });
+
+  const years = Object.keys(byYear).sort((a, b) => b - a);
+
+  if (years.length === 0) {
+    section.innerHTML = '<div class="empty">No films found</div>';
+    return;
+  }
+
+  let html = '';
+  years.forEach(year => {
+    html += `<div class="year-group"><div class="year-header">${year}</div><div class="watched-grid">`;
+    byYear[year].forEach(m => {
+      const dots = ratingToDots(m.rating);
+      html += `<div class="card"><span class="card-title">${esc(m.title)}</span><span class="card-year">${m.year}</span>`;
+      if (dots > 0) html += `<div class="card-rating">${dotsHTML(dots)}</div>`;
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  section.innerHTML = html;
+}
+
+function renderWatchlist(filter) {
+  const section = document.getElementById('watchlist-section');
+  const q = (filter || '').toLowerCase();
+  const sorted = WATCHLIST.filter(t => !q || t.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+
+  if (sorted.length === 0) {
+    section.innerHTML = '<div class="empty">No films found</div>';
+    return;
+  }
+
+  let html = '<div class="watchlist-grid">';
+  sorted.forEach(t => {
+    html += `<div class="wl-item">${esc(t)}</div>`;
+  });
+  html += '</div>';
+  section.innerHTML = html;
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// Tabs
+let activeTab = 'watched';
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('watched-section').classList.toggle('hidden', activeTab !== 'watched');
+    document.getElementById('watchlist-section').classList.toggle('hidden', activeTab !== 'watchlist');
+    applyFilter();
+  });
+});
+
+// Search
+const searchInput = document.getElementById('search');
+searchInput.addEventListener('input', () => applyFilter());
+
+function applyFilter() {
+  const q = searchInput.value;
+  renderWatched(q);
+  renderWatchlist(q);
+}
+
+// Init
+renderWatched();
+renderWatchlist();
+</script>
+</body>
+</html>
